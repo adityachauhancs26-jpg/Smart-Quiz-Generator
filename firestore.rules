@@ -1,0 +1,237 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidQuiz(data) {
+      return data.keys().hasAll([
+        'id', 'owner_id', 'topic', 'source_text', 'source_mode', 'question_count', 'created_at'
+      ])
+      && data.keys().hasOnly([
+        'id', 'owner_id', 'topic', 'source_text', 'source_mode', 'question_count', 'created_at'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.owner_id)
+      && data.owner_id == request.auth.uid
+      && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 80
+      && data.source_text is string && data.source_text.size() >= 200 && data.source_text.size() <= 8000
+      && data.source_mode in ['gemini', 'mock']
+      && data.question_count is int && data.question_count >= 1 && data.question_count <= 10
+      && data.created_at is timestamp;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll([
+        'id', 'quiz_id', 'owner_id', 'order_index', 'stem', 'options', 'correct_index', 'explanation'
+      ])
+      && data.keys().hasOnly([
+        'id', 'quiz_id', 'owner_id', 'order_index', 'stem', 'options', 'correct_index', 'explanation'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.quiz_id)
+      && isValidId(data.owner_id)
+      && data.owner_id == request.auth.uid
+      && data.order_index is int && data.order_index >= 0 && data.order_index <= 20
+      && data.stem is string && data.stem.size() >= 1 && data.stem.size() <= 1000
+      && data.options is list && data.options.size() == 4
+      && data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 500
+      && data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 500
+      && data.options[2] is string && data.options[2].size() >= 1 && data.options[2].size() <= 500
+      && data.options[3] is string && data.options[3].size() >= 1 && data.options[3].size() <= 500
+      && data.correct_index is int && data.correct_index >= 0 && data.correct_index <= 3
+      && data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 2000;
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll([
+        'id', 'quiz_id', 'user_id', 'status', 'score', 'total', 'created_at', 'submitted_at'
+      ])
+      && data.keys().hasOnly([
+        'id', 'quiz_id', 'user_id', 'status', 'score', 'total', 'created_at', 'submitted_at'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.quiz_id)
+      && isValidId(data.user_id)
+      && data.user_id == request.auth.uid
+      && data.status in ['in_progress', 'submitted']
+      && data.score is int && data.score >= 0 && data.score <= 20
+      && data.total is int && data.total >= 1 && data.total <= 20
+      && data.score <= data.total
+      && data.created_at is timestamp
+      && (
+        (data.status == 'in_progress' && data.submitted_at == null) ||
+        (data.status == 'submitted' && data.submitted_at is timestamp)
+      );
+    }
+
+    function isValidAnswer(data) {
+      return data.keys().hasAll([
+        'id', 'attempt_id', 'quiz_id', 'user_id', 'question_id', 'selected_index'
+      ])
+      && data.keys().hasOnly([
+        'id', 'attempt_id', 'quiz_id', 'user_id', 'question_id', 'selected_index'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.attempt_id)
+      && isValidId(data.quiz_id)
+      && isValidId(data.user_id)
+      && isValidId(data.question_id)
+      && data.user_id == request.auth.uid
+      && data.selected_index is int && data.selected_index >= 0 && data.selected_index <= 3;
+    }
+
+    // --- Collection Rules ---
+
+    // Quizzes: Owner-only CRUD
+    match /quizzes/{quizId} {
+      allow get: if isVerifiedUser()
+        && isValidId(quizId)
+        && existing().owner_id == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().owner_id == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(quizId)
+        && isValidQuiz(incoming())
+        && incoming().id == quizId
+        && incoming().created_at == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(quizId)
+        && isValidQuiz(incoming())
+        && existing().owner_id == request.auth.uid
+        && incoming().owner_id == existing().owner_id
+        && incoming().id == existing().id
+        && incoming().source_text == existing().source_text
+        && incoming().source_mode == existing().source_mode
+        && incoming().created_at == existing().created_at
+        && incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'question_count']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(quizId)
+        && existing().owner_id == request.auth.uid;
+    }
+
+    // Questions: Owner-only CRUD, bound to an owned parent quiz
+    match /questions/{questionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(questionId)
+        && existing().owner_id == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().owner_id == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(questionId)
+        && isValidQuestion(incoming())
+        && incoming().id == questionId
+        && existsAfter(/databases/$(database)/documents/quizzes/$(incoming().quiz_id))
+        && getAfter(/databases/$(database)/documents/quizzes/$(incoming().quiz_id)).data.owner_id == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(questionId)
+        && isValidQuestion(incoming())
+        && existing().owner_id == request.auth.uid
+        && incoming().owner_id == existing().owner_id
+        && incoming().id == existing().id
+        && incoming().quiz_id == existing().quiz_id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stem', 'options', 'correct_index', 'explanation', 'order_index'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(questionId)
+        && existing().owner_id == request.auth.uid;
+    }
+
+    // Attempts: Owner-only, terminal state locked once submitted
+    match /attempts/{attemptId} {
+      allow get: if isVerifiedUser()
+        && isValidId(attemptId)
+        && existing().user_id == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().user_id == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidAttempt(incoming())
+        && incoming().id == attemptId
+        && incoming().status == 'in_progress'
+        && incoming().score == 0
+        && incoming().created_at == request.time
+        && incoming().submitted_at == null
+        && exists(/databases/$(database)/documents/quizzes/$(incoming().quiz_id))
+        && get(/databases/$(database)/documents/quizzes/$(incoming().quiz_id)).data.owner_id == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidAttempt(incoming())
+        && existing().user_id == request.auth.uid
+        && existing().status == 'in_progress'
+        && incoming().status == 'submitted'
+        && incoming().user_id == existing().user_id
+        && incoming().id == existing().id
+        && incoming().quiz_id == existing().quiz_id
+        && incoming().total == existing().total
+        && incoming().created_at == existing().created_at
+        && incoming().submitted_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'score', 'submitted_at']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(attemptId)
+        && existing().user_id == request.auth.uid;
+    }
+
+    // Answers: Owner-only create during attempt submission; immutable afterwards
+    match /answers/{answerId} {
+      allow get: if isVerifiedUser()
+        && isValidId(answerId)
+        && existing().user_id == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().user_id == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(answerId)
+        && isValidAnswer(incoming())
+        && incoming().id == answerId
+        && exists(/databases/$(database)/documents/attempts/$(incoming().attempt_id))
+        && get(/databases/$(database)/documents/attempts/$(incoming().attempt_id)).data.user_id == request.auth.uid
+        && get(/databases/$(database)/documents/attempts/$(incoming().attempt_id)).data.quiz_id == incoming().quiz_id
+        && get(/databases/$(database)/documents/attempts/$(incoming().attempt_id)).data.status == 'in_progress';
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(answerId)
+        && existing().user_id == request.auth.uid;
+    }
+  }
+}

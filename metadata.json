@@ -1,0 +1,6 @@
+{
+  "name": "Smart Quiz Generator",
+  "description": "Paste course notes to generate a multiple-choice practice quiz with Gemini AI, review questions, track scores, and get mistake explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
