@@ -148,3 +148,212 @@ At the Transport layer, TCP (Transmission Control Protocol) provides reliable, o
     ],
   },
 ];
+
+export interface CompetitionMockTemplate {
+  topic: string;
+  exam_category: string;
+  time_limit_minutes: number;
+  marks_per_question: number;
+  negative_marks: number;
+  source_text: string;
+  questions: GeneratedQuestionDraft[];
+}
+
+export const SAMPLE_COMPETITION_MOCKS: CompetitionMockTemplate[] = [
+  {
+    topic: 'JEE Physics: Kinematics & Laws of Motion Mock #1',
+    exam_category: 'JEE',
+    time_limit_minutes: 15,
+    marks_per_question: 4,
+    negative_marks: 1,
+    source_text:
+      'Competitive mock test covering uniform acceleration, projectile motion, Newton laws of motion, and work-energy conservation for JEE Main & Advanced preparation.',
+    questions: [
+      {
+        stem: 'A projectile is launched with initial speed u at an angle theta above horizontal (neglecting air resistance). Which statements are always true at the highest point? (Select all that apply)',
+        options: [
+          'The vertical component of velocity is zero.',
+          'The horizontal component of velocity equals u cos(theta).',
+          'The net acceleration is zero.',
+          'The total kinetic energy is zero.',
+        ],
+        correct_index: 0,
+        correct_indices: [0, 1],
+        explanation:
+          'At the peak of flight, vy = 0 while vx = u cos(theta) remains constant; gravitational acceleration g still acts downward.',
+      },
+      {
+        stem: 'According to Newton’s second law for a particle of constant mass m, net force F equals:',
+        options: [
+          'm * a (mass times acceleration)',
+          'm * v (mass times velocity)',
+          'm * v^2 / 2',
+          'F * t (impulse)',
+        ],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'For constant mass, net force equals rate of change of momentum: F = dp/dt = m * a.',
+      },
+      {
+        stem: 'If the net work done by all external forces on a rigid particle is positive, then its:',
+        options: [
+          'Kinetic energy increases.',
+          'Speed increases.',
+          'Mass decreases.',
+          'Potential energy must become zero.',
+        ],
+        correct_index: 0,
+        correct_indices: [0, 1],
+        explanation:
+          'By the work-energy theorem, W_net = delta KE > 0, so both kinetic energy and speed increase.',
+      },
+    ],
+  },
+  {
+    topic: 'Aptitude & Reasoning: Quantitative Mock Test #1',
+    exam_category: 'SSC / Banking',
+    time_limit_minutes: 10,
+    marks_per_question: 2,
+    negative_marks: 0.5,
+    source_text:
+      'Timed competitive aptitude mock covering percentages, ratios, speed-time-distance, and logical number series.',
+    questions: [
+      {
+        stem: 'A train travels 180 km at 60 km/h and returns the same distance at 90 km/h. What is its average speed for the whole round trip?',
+        options: ['72 km/h', '75 km/h', '70 km/h', '80 km/h'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'Average speed for equal distances is harmonic mean: 2*60*90 / (60 + 90) = 10800 / 150 = 72 km/h.',
+      },
+      {
+        stem: 'If an item’s price increases by 25% and then decreases by 20%, what happens to the final price compared to the original?',
+        options: [
+          'It equals 100% of the original price (0% net change).',
+          'It is 5% higher than the original price.',
+          'It is 5% lower than the original price.',
+          '1.25 * 0.80 = 1.00 times the original price.',
+        ],
+        correct_index: 0,
+        correct_indices: [0, 3],
+        explanation:
+          'Multiplying by 1.25 then 0.80 gives 1.00, so the final price returns exactly to the original price.',
+      },
+      {
+        stem: 'Find the next term in the series: 3, 7, 15, 31, 63, ___',
+        options: ['127', '125', '126', '129'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'Each term follows 2n + 1: 63 * 2 + 1 = 127.',
+      },
+    ],
+  },
+  {
+    topic: 'NEET Biology: Cell Cycle & Molecular Inheritance Mock #1',
+    exam_category: 'NEET',
+    time_limit_minutes: 15,
+    marks_per_question: 4,
+    negative_marks: 1,
+    source_text:
+      'High-yield NEET mock covering mitosis, meiosis checkpoints, DNA replication enzymes, and lac operon regulation.',
+    questions: [
+      {
+        stem: 'During which phase of the cell cycle does DNA replication take place in eukaryotic cells?',
+        options: ['S phase (Synthesis)', 'G1 phase', 'M phase', 'G0 quiescent phase'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'DNA content doubles from 2C to 4C during the S (Synthesis) phase of interphase without increasing chromosome number.',
+      },
+      {
+        stem: 'Which enzyme relieves torsional supercoiling ahead of the replication fork during DNA replication?',
+        options: ['DNA topoisomerase (DNA gyrase)', 'DNA ligase', 'Primase', 'RNA polymerase I'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'Topoisomerase cuts and rejoins DNA strands to relieve supercoiling tension created as helicase unwinds the double helix.',
+      },
+      {
+        stem: 'Which statements accurately describe meiosis I? (Select all that apply)',
+        options: [
+          'Homologous chromosomes separate during Anaphase I.',
+          'Crossing over occurs between non-sister chromatids in Pachytene.',
+          'Sister chromatids separate during Anaphase I.',
+          'Chromosome number doubles from 2n to 4n in daughter cells.',
+        ],
+        correct_index: 0,
+        correct_indices: [0, 1],
+        explanation:
+          'Meiosis I is reductional: homologous chromosomes separate in Anaphase I and crossing over happens during Pachytene of Prophase I.',
+      },
+    ],
+  },
+  {
+    topic: 'GATE CS: Operating Systems & DBMS Core Mock #1',
+    exam_category: 'GATE',
+    time_limit_minutes: 20,
+    marks_per_question: 2,
+    negative_marks: 0.67,
+    source_text:
+      'GATE Computer Science practice test covering deadlock conditions, CPU scheduling, B+ trees, and ACID transaction properties.',
+    questions: [
+      {
+        stem: 'Which of the following are necessary Coffman conditions for a deadlock to occur? (Select all that apply)',
+        options: [
+          'Mutual exclusion',
+          'Circular wait',
+          'Preemption allowed on all resources',
+          'Infinite memory capacity',
+        ],
+        correct_index: 0,
+        correct_indices: [0, 1],
+        explanation:
+          'Deadlock requires all four Coffman conditions: mutual exclusion, hold and wait, no preemption, and circular wait.',
+      },
+      {
+        stem: 'In relational databases, which ACID property guarantees that partial effects of a failed transaction are completely rolled back?',
+        options: ['Atomicity', 'Isolation', 'Durability', 'Consistency'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'Atomicity enforces all-or-nothing execution so an aborted transaction leaves no partial updates in the database.',
+      },
+      {
+        stem: 'Which CPU scheduling algorithm minimizes average waiting time for a fixed set of processes with known burst times arriving at t = 0?',
+        options: [
+          'Shortest Job First (SJF)',
+          'First-Come, First-Served (FCFS)',
+          'Round Robin with quantum = 1 ms',
+          'Highest Response Ratio Next with random tie-break',
+        ],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation:
+          'SJF is provably optimal for minimizing average waiting time when all jobs are available simultaneously and burst times are known.',
+      },
+    ],
+  },
+];
+
+export interface SampleAnnouncementTemplate {
+  title: string;
+  message: string;
+  category: 'Mock Test' | 'Exam Info' | 'Schedule' | 'General';
+}
+
+export const SAMPLE_ANNOUNCEMENTS: SampleAnnouncementTemplate[] = [
+  {
+    title: 'Competitive Exam Mock Series Live (Timed + Negative Marking)',
+    message:
+      'New timed practice papers for JEE, NEET, GATE, and SSC / Banking are live in Mock Tests. Review each paper’s positive/negative marking scheme before you start—unattempted questions carry 0 penalty.',
+    category: 'Exam Info',
+  },
+  {
+    title: 'Exam Day Reminder: Pacing & Timer Auto-Submit',
+    message:
+      'Keep an eye on the countdown clock during full mock attempts. When time reaches 00:00, answered questions submit automatically so you can practice realistic exam time management.',
+    category: 'Schedule',
+  },
+];

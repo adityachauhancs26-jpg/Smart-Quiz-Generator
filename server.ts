@@ -6,9 +6,16 @@ import { fileURLToPath } from 'url';
 import {
   explainMistakeOnServer,
   extractNotesFromImageOnServer,
+  generateExamMockOnServer,
   generateQuizOnServer,
   isGeminiConfigured,
 } from './server/aiService.ts';
+import {
+  getTeacherGateStatus,
+  setupTeacherPasscode,
+  unlockTeacherWithPasscode,
+  verifyTeacherToken,
+} from './server/teacherAuth.ts';
 
 dotenv.config();
 
@@ -20,7 +27,8 @@ const isProd = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '100kb' }));
+  const smallJsonParser = express.json({ limit: '100kb' });
+  const mediaJsonParser = express.json({ limit: '15mb' });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -32,16 +40,93 @@ async function startServer() {
     });
   });
 
-  app.post('/api/ai/generate-quiz', async (req, res) => {
+  app.get('/api/teacher/status', (_req, res) => {
+    res.json({
+      ok: true,
+      data: getTeacherGateStatus(),
+      error: null,
+    });
+  });
+
+  app.post('/api/teacher/setup', smallJsonParser, (req, res) => {
+    const { passcode } = req.body ?? {};
+    const result = setupTeacherPasscode(passcode);
+    if (!result.ok) {
+      res.status(result.status).json({
+        ok: false,
+        data: null,
+        error: result.error,
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      data: {
+        token: result.token,
+        expiresAt: result.expiresAt,
+        configured: true,
+        envManaged: false,
+      },
+      error: null,
+    });
+  });
+
+  app.post('/api/teacher/unlock', smallJsonParser, (req, res) => {
+    const { passcode } = req.body ?? {};
+    const result = unlockTeacherWithPasscode(passcode);
+    if (!result.ok) {
+      res.status(result.status).json({
+        ok: false,
+        data: null,
+        error: result.error,
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      data: {
+        token: result.token,
+        expiresAt: result.expiresAt,
+      },
+      error: null,
+    });
+  });
+
+  app.get('/api/teacher/verify', (req, res) => {
+    const authHeader = req.headers.authorization;
+    const token =
+      typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : '';
+    res.json({
+      ok: true,
+      data: {
+        valid: verifyTeacherToken(token),
+      },
+      error: null,
+    });
+  });
+
+  function sendServerResult<T>(res: express.Response, result: { ok: boolean; data: T | null; error: string | null; httpStatus?: number }) {
+    const status = result.ok ? 200 : (result.httpStatus ?? 400);
+    res.status(status).json({
+      ok: result.ok,
+      data: result.data,
+      error: result.error,
+    });
+  }
+
+  app.post('/api/ai/generate-quiz', smallJsonParser, async (req, res) => {
     try {
-      const { notes, topic, count, mockMode } = req.body ?? {};
+      const { notes, topic, count, mockMode, questionStyle } = req.body ?? {};
       const result = await generateQuizOnServer({
         notes,
         topic,
         count,
         mockMode: Boolean(mockMode),
+        questionStyle,
       });
-      res.status(result.ok ? 200 : 400).json(result);
+      sendServerResult(res, result);
     } catch (err) {
       console.error('[POST /api/ai/generate-quiz] Unexpected error:', err);
       res.status(500).json({
@@ -52,16 +137,41 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/explain-mistake', async (req, res) => {
+  app.post('/api/ai/generate-exam-mock', smallJsonParser, async (req, res) => {
     try {
-      const { question, selectedIndex, sourceText, mockMode } = req.body ?? {};
+      const { exam, subject, topicFocus, count, difficulty, questionStyle, mockMode } =
+        req.body ?? {};
+      const result = await generateExamMockOnServer({
+        exam,
+        subject,
+        topicFocus,
+        count,
+        difficulty,
+        questionStyle,
+        mockMode: Boolean(mockMode),
+      });
+      sendServerResult(res, result);
+    } catch (err) {
+      console.error('[POST /api/ai/generate-exam-mock] Unexpected error:', err);
+      res.status(500).json({
+        ok: false,
+        data: null,
+        error: 'An unexpected server error occurred while generating the exam mock test.',
+      });
+    }
+  });
+
+  app.post('/api/ai/explain-mistake', smallJsonParser, async (req, res) => {
+    try {
+      const { question, selectedIndex, selectedIndices, sourceText, mockMode } = req.body ?? {};
       const result = await explainMistakeOnServer({
         question,
         selectedIndex,
+        selectedIndices,
         sourceText,
         mockMode: Boolean(mockMode),
       });
-      res.status(result.ok ? 200 : 400).json(result);
+      sendServerResult(res, result);
     } catch (err) {
       console.error('[POST /api/ai/explain-mistake] Unexpected error:', err);
       res.status(500).json({
@@ -72,7 +182,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/extract-notes', express.json({ limit: '6mb' }), async (req, res) => {
+  app.post('/api/ai/extract-notes', mediaJsonParser, async (req, res) => {
     try {
       const { imageBase64, mimeType, mockMode } = req.body ?? {};
       const result = await extractNotesFromImageOnServer({
@@ -80,16 +190,50 @@ async function startServer() {
         mimeType,
         mockMode: Boolean(mockMode),
       });
-      res.status(result.ok ? 200 : 400).json(result);
+      sendServerResult(res, result);
     } catch (err) {
       console.error('[POST /api/ai/extract-notes] Unexpected error:', err);
       res.status(500).json({
         ok: false,
         data: null,
-        error: 'An unexpected server error occurred while reading the notes photo.',
+        error: 'An unexpected server error occurred while reading the notes file.',
       });
     }
   });
+
+  // Ensure /api routes always respond with structured JSON rather than Express's default HTML error page.
+  app.use(
+    '/api',
+    (
+      err: { type?: string; status?: number; statusCode?: number; message?: string },
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      if (err?.type === 'entity.too.large' || err?.status === 413 || err?.statusCode === 413) {
+        res.status(413).json({
+          ok: false,
+          data: null,
+          error: 'The uploaded file is too large to process. Please upload a smaller photo or PDF.',
+        });
+        return;
+      }
+      if (err instanceof SyntaxError || err?.type === 'entity.parse.failed') {
+        res.status(400).json({
+          ok: false,
+          data: null,
+          error: 'Invalid JSON request payload.',
+        });
+        return;
+      }
+      console.error('[/api] Middleware error:', err);
+      res.status(err?.statusCode || err?.status || 500).json({
+        ok: false,
+        data: null,
+        error: 'An unexpected server error occurred.',
+      });
+    }
+  );
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

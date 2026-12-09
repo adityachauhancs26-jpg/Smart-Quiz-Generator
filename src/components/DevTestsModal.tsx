@@ -59,7 +59,7 @@ export function DevTestsModal({
               Developer Verification &amp; Seed Tools
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Runs the 6 automated service-layer validation, scoring, and ownership tests.
+              Runs the 9 automated service-layer validation, scoring, timer, and ownership tests.
             </p>
           </div>
           <button

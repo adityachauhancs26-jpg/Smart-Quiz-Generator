@@ -4,22 +4,26 @@ import {
   BookOpen,
   Database,
   Eye,
+  Globe,
+  Lock,
   Play,
   PlusCircle,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import type { QuizSummary } from '../shared/types.ts';
+import type { QuizSummary, UserRole } from '../shared/types.ts';
 import { ConfirmModal } from './ConfirmModal.tsx';
 
 interface MyQuizzesPageProps {
   quizzes: QuizSummary[];
+  userRole?: UserRole | null;
   loading: boolean;
   error: string | null;
   seeding: boolean;
   onRetry: () => void;
   onTakeQuiz: (quizId: string) => void;
   onReviewQuiz: (quizId: string) => void;
+  onTogglePublish: (quizId: string, nextPublished: boolean) => Promise<void>;
   onDeleteQuiz: (quizId: string) => Promise<void>;
   onCreateNew: () => void;
   onLoadSampleData: () => void;
@@ -27,18 +31,21 @@ interface MyQuizzesPageProps {
 
 export function MyQuizzesPage({
   quizzes,
+  userRole = null,
   loading,
   error,
   seeding,
   onRetry,
   onTakeQuiz,
   onReviewQuiz,
+  onTogglePublish,
   onDeleteQuiz,
   onCreateNew,
   onLoadSampleData,
 }: MyQuizzesPageProps) {
   const [quizToDelete, setQuizToDelete] = useState<QuizSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
 
   const handleConfirmDelete = async () => {
     if (!quizToDelete) return;
@@ -46,6 +53,12 @@ export function MyQuizzesPage({
     await onDeleteQuiz(quizToDelete.id);
     setDeleting(false);
     setQuizToDelete(null);
+  };
+
+  const handleToggle = async (quiz: QuizSummary) => {
+    setPublishingId(quiz.id);
+    await onTogglePublish(quiz.id, !quiz.is_published);
+    setPublishingId(null);
   };
 
   return (
@@ -56,7 +69,9 @@ export function MyQuizzesPage({
             My Quizzes
           </h1>
           <p className="text-base text-slate-600">
-            Practice quizzes tied to your account. Review questions, retake attempts, or remove old sets.
+            {userRole === 'teacher'
+              ? 'Manage your Teacher mock tests, set visibility for competition-prep students, edit questions, or preview attempts.'
+              : 'Your personal mock tests and practice quizzes. Build your own timed mock sets, review questions, or retake anytime.'}
           </p>
         </div>
 
@@ -77,7 +92,7 @@ export function MyQuizzesPage({
             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 transition-colors whitespace-nowrap"
           >
             <PlusCircle className="w-4 h-4" aria-hidden="true" />
-            Create Quiz
+            Create Mock Test
           </button>
         </div>
       </div>
@@ -125,8 +140,9 @@ export function MyQuizzesPage({
           </div>
           <h2 className="text-xl font-semibold text-slate-900 mb-2">No quizzes saved yet</h2>
           <p className="text-sm text-slate-600 leading-relaxed mb-6">
-            Paste your course notes to generate your first practice quiz, or load the two sample
-            quizzes (Photosynthesis and TCP/IP Basics) to explore right away.
+            {userRole === 'teacher'
+              ? 'Author a custom timed mock test with your own questions and options, or load sample quizzes to explore right away.'
+              : 'Build your own custom timed mock test with positive/negative marking or generate from your notes.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
@@ -160,6 +176,12 @@ export function MyQuizzesPage({
               quiz.best_score !== null && quiz.best_total
                 ? Math.round((quiz.best_score / quiz.best_total) * 100)
                 : null;
+            const timerLabel =
+              quiz.time_limit_minutes && quiz.time_limit_minutes > 0
+                ? `${quiz.time_limit_minutes} min timed`
+                : 'Untimed';
+            const isPublished = Boolean(quiz.is_published);
+            const isToggling = publishingId === quiz.id;
 
             return (
               <article
@@ -172,23 +194,27 @@ export function MyQuizzesPage({
                   </h2>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mb-3">
-                    <span>{dateStr}</span>
-                    <span aria-hidden="true">·</span>
+                    {quiz.exam_category && (
+                      <>
+                        <span className="font-semibold text-blue-700">{quiz.exam_category}</span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
                     <span className="font-mono tabular-nums">
-                      {quiz.question_count} questions
+                      {quiz.question_count} {quiz.question_count === 1 ? 'question' : 'questions'}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span
-                      className={
-                        quiz.source_mode === 'mock'
-                          ? 'text-amber-700 font-semibold'
-                          : 'text-blue-700 font-semibold'
-                      }
-                    >
-                      {quiz.source_mode === 'mock'
-                        ? 'MOCK – not generated by AI'
-                        : 'Generated by Gemini'}
-                    </span>
+                    <span className="font-mono tabular-nums">{timerLabel}</span>
+                    {userRole === 'teacher' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className={isPublished ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
+                          {isPublished ? 'Published to Mock Tests' : 'Private draft'}
+                        </span>
+                      </>
+                    )}
+                    <span aria-hidden="true">·</span>
+                    <span>{dateStr}</span>
                   </div>
 
                   <p className="text-sm text-slate-600">
@@ -204,7 +230,7 @@ export function MyQuizzesPage({
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onTakeQuiz(quiz.id)}
@@ -219,8 +245,31 @@ export function MyQuizzesPage({
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 transition-colors whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                      Review
+                      Edit / Review
                     </button>
+                    {userRole === 'teacher' && (
+                      <button
+                        type="button"
+                        disabled={isToggling}
+                        onClick={() => void handleToggle(quiz)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50 ${
+                          isPublished
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {isPublished ? (
+                          <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        {isToggling
+                          ? 'Updating...'
+                          : isPublished
+                          ? 'Published'
+                          : 'Publish'}
+                      </button>
+                    )}
                   </div>
 
                   <button
