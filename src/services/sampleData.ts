@@ -335,6 +335,61 @@ export const SAMPLE_COMPETITION_MOCKS: CompetitionMockTemplate[] = [
       },
     ],
   },
+  {
+    topic: 'Class 10 Board: Science & Mathematics Revision Mock #1',
+    exam_category: 'Class 10 Board Exam',
+    time_limit_minutes: 15,
+    marks_per_question: 1,
+    negative_marks: 0,
+    source_text:
+      'Class 10 Board Exam practice mock covering quadratic equations, trigonometry, chemical reactions, and convex lens optics.',
+    questions: [
+      {
+        stem: 'If sin A = cos A for an acute angle A (0° < A < 90°), what is the value of angle A?',
+        options: ['45°', '30°', '60°', '90°'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation: 'At A = 45°, sin 45° = cos 45° = 1/√2.',
+      },
+      {
+        stem: 'Which gas is evolved when dilute hydrochloric acid reacts with zinc granules?',
+        options: ['Hydrogen gas (H₂)', 'Oxygen gas (O₂)', 'Carbon dioxide (CO₂)', 'Nitrogen gas (N₂)'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation: 'Zn + 2HCl → ZnCl₂ + H₂↑, releasing hydrogen gas.',
+      },
+    ],
+  },
+  {
+    topic: 'Class 12 Board: Physics & Calculus Mock Paper #1',
+    exam_category: 'Class 12 Board Exam',
+    time_limit_minutes: 20,
+    marks_per_question: 1,
+    negative_marks: 0,
+    source_text:
+      'Class 12 Board Exam practice mock covering differential calculus, wave optics, and electrostatics with no negative marking.',
+    questions: [
+      {
+        stem: 'What is the derivative of sin(x²) with respect to x?',
+        options: ['2x cos(x²)', 'cos(x²)', '2 cos(x²)', '-2x cos(x²)'],
+        correct_index: 0,
+        correct_indices: [0],
+        explanation: 'By chain rule, d/dx[sin(x²)] = cos(x²) * 2x.',
+      },
+      {
+        stem: 'Which phenomena confirm the wave nature of light? (Select all that apply)',
+        options: [
+          'Interference in Young’s double-slit experiment',
+          'Diffraction around narrow apertures',
+          'Photoelectric threshold frequency',
+          'Compton scattering shift',
+        ],
+        correct_index: 0,
+        correct_indices: [0, 1],
+        explanation: 'Interference and diffraction are wave superposition phenomena.',
+      },
+    ],
+  },
 ];
 
 export interface SampleAnnouncementTemplate {

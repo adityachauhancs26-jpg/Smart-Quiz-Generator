@@ -66,7 +66,7 @@ const TIMER_OPTIONS = [
   { value: 180, label: '180 minutes' },
 ];
 
-const QUESTION_COUNT_PRESETS = [1, 3, 5, 10, 15, 20, 25, 30, 50] as const;
+const QUESTION_COUNT_PRESETS = [1, 3, 5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 200] as const;
 const POSITIVE_MARK_PRESETS = [1, 2, 4] as const;
 const NEGATIVE_MARK_PRESETS = [
   { value: 0, label: 'None (0)' },
@@ -743,7 +743,10 @@ export function ManualMockBuilder({
         </div>
 
         {questions.length > 3 && (
-          <nav aria-label="Jump to question slot" className="flex flex-wrap gap-1.5">
+          <nav
+            aria-label="Jump to question slot"
+            className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1 rounded-lg bg-slate-50/70 border border-slate-200/80"
+          >
             {questions.map((q, idx) => {
               const filled =
                 q.stem.trim().length > 0 && q.options.every((opt) => opt.trim().length > 0);

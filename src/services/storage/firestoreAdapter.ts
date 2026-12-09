@@ -53,6 +53,21 @@ function generateId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+const FIRESTORE_BATCH_CHUNK_SIZE = 400;
+
+async function commitBatchOperations(
+  operations: Array<(batch: ReturnType<typeof writeBatch>) => void>
+): Promise<void> {
+  for (let i = 0; i < operations.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    const slice = operations.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+    for (const applyOp of slice) {
+      applyOp(batch);
+    }
+    await batch.commit();
+  }
+}
+
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
     return val.toDate().toISOString();
@@ -151,7 +166,6 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
     const quizId = generateId('quiz');
     const nowIso = new Date().toISOString();
     const isPublished = Boolean(payload.is_published);
-    const batch = writeBatch(db);
 
     const quizDocPayload: Record<string, unknown> = {
       id: quizId,
@@ -187,7 +201,9 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
     }
 
     const quizRef = doc(db, 'quizzes', quizId);
-    batch.set(quizRef, quizDocPayload);
+    const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [
+      (batch) => batch.set(quizRef, quizDocPayload),
+    ];
 
     const questions: Question[] = payload.questions.map((draft, idx) => {
       const qId = generateId('q');
@@ -205,12 +221,12 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
         explanation: draft.explanation,
         is_published: isPublished,
       };
-      batch.set(qRef, qRecord);
+      ops.push((batch) => batch.set(qRef, qRecord));
       return qRecord;
     });
 
     try {
-      await batch.commit();
+      await commitBatchOperations(ops);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `quizzes/${quizId}`);
     }
@@ -320,13 +336,13 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
             collection(db, 'questions'),
             where('owner_id', '==', userId),
             where('quiz_id', '==', quizId),
-            limit(50)
+            limit(250)
           )
         : query(
             collection(db, 'questions'),
             where('is_published', '==', true),
             where('quiz_id', '==', quizId),
-            limit(50)
+            limit(250)
           );
       qSnaps = await getDocs(qQuery);
     } catch (error) {
@@ -369,14 +385,16 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
       throw new Error('PERMISSION_DENIED: You do not own this quiz.');
     }
 
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'quizzes', quizId), { is_published: isPublished });
-    for (const q of quizBundle.questions) {
-      batch.update(doc(db, 'questions', q.id), { is_published: isPublished });
-    }
+    const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [
+      (batch) => batch.update(doc(db, 'quizzes', quizId), { is_published: isPublished }),
+      ...quizBundle.questions.map(
+        (q) => (batch: ReturnType<typeof writeBatch>) =>
+          batch.update(doc(db, 'questions', q.id), { is_published: isPublished })
+      ),
+    ];
 
     try {
-      await batch.commit();
+      await commitBatchOperations(ops);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `quizzes/${quizId}`);
     }
@@ -408,23 +426,27 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
         ? roundMarks(patch.negative_marks)
         : quizBundle.quiz.negative_marks ?? 0;
 
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'quizzes', quizId), {
-      topic: patch.topic,
-      exam_category: patch.exam_category,
-      time_limit_minutes: patch.time_limit_minutes,
-      marks_per_question: marksPerQuestion,
-      negative_marks: negativeMarks,
-      is_published: patch.is_published,
-    });
+    const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [
+      (batch) =>
+        batch.update(doc(db, 'quizzes', quizId), {
+          topic: patch.topic,
+          exam_category: patch.exam_category,
+          time_limit_minutes: patch.time_limit_minutes,
+          marks_per_question: marksPerQuestion,
+          negative_marks: negativeMarks,
+          is_published: patch.is_published,
+        }),
+    ];
     if (Boolean(quizBundle.quiz.is_published) !== patch.is_published) {
       for (const q of quizBundle.questions) {
-        batch.update(doc(db, 'questions', q.id), { is_published: patch.is_published });
+        ops.push((batch) =>
+          batch.update(doc(db, 'questions', q.id), { is_published: patch.is_published })
+        );
       }
     }
 
     try {
-      await batch.commit();
+      await commitBatchOperations(ops);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `quizzes/${quizId}`);
     }
@@ -551,17 +573,20 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
       throw new Error('Question not found.');
     }
 
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'questions', questionId));
+    const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [
+      (batch) => batch.delete(doc(db, 'questions', questionId)),
+    ];
     remaining.forEach((q, idx) => {
       if (q.order_index !== idx) {
-        batch.update(doc(db, 'questions', q.id), { order_index: idx });
+        ops.push((batch) => batch.update(doc(db, 'questions', q.id), { order_index: idx }));
       }
     });
-    batch.update(doc(db, 'quizzes', quizId), { question_count: remaining.length });
+    ops.push((batch) =>
+      batch.update(doc(db, 'quizzes', quizId), { question_count: remaining.length })
+    );
 
     try {
-      await batch.commit();
+      await commitBatchOperations(ops);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `questions/${questionId}`);
     }
@@ -584,7 +609,7 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
           collection(db, 'attempts'),
           where('user_id', '==', userId),
           where('quiz_id', '==', quizId),
-          limit(100)
+          limit(200)
         )
       );
       answerSnaps = await getDocs(
@@ -592,27 +617,28 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
           collection(db, 'answers'),
           where('user_id', '==', userId),
           where('quiz_id', '==', quizId),
-          limit(300)
+          limit(500)
         )
       );
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'attempts');
     }
 
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'quizzes', quizId));
-    for (const q of quizBundle.questions) {
-      batch.delete(doc(db, 'questions', q.id));
-    }
-    for (const att of attemptSnaps.docs) {
-      batch.delete(att.ref);
-    }
-    for (const ans of answerSnaps.docs) {
-      batch.delete(ans.ref);
-    }
+    const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = [
+      (batch) => batch.delete(doc(db, 'quizzes', quizId)),
+      ...quizBundle.questions.map(
+        (q) => (batch: ReturnType<typeof writeBatch>) => batch.delete(doc(db, 'questions', q.id))
+      ),
+      ...attemptSnaps.docs.map(
+        (att) => (batch: ReturnType<typeof writeBatch>) => batch.delete(att.ref)
+      ),
+      ...answerSnaps.docs.map(
+        (ans) => (batch: ReturnType<typeof writeBatch>) => batch.delete(ans.ref)
+      ),
+    ];
 
     try {
-      await batch.commit();
+      await commitBatchOperations(ops);
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `quizzes/${quizId}`);
     }
@@ -701,7 +727,7 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
 
     let score = 0;
     const items: AttemptAnswerDetail[] = [];
-    const batch = writeBatch(db);
+    const answerOps: Array<(batch: ReturnType<typeof writeBatch>) => void> = [];
 
     for (const q of quizBundle.questions) {
       const selectedIndices = normalizeAnswerSelection(answersByQuestionId[q.id]);
@@ -721,7 +747,7 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
           selected_index: selectedIndices[0],
           selected_indices: selectedIndices,
         };
-        batch.set(doc(db, 'answers', ansId), answerRecord);
+        answerOps.push((batch) => batch.set(doc(db, 'answers', ansId), answerRecord));
       }
 
       items.push({
@@ -734,16 +760,18 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
 
     const summary = calculateMarksSummary(quizBundle.quiz, items);
 
-    batch.update(doc(db, 'attempts', attemptId), {
-      status: 'submitted',
-      score,
-      marks_scored: summary.marksScored,
-      max_marks: summary.maxMarks,
-      submitted_at: serverTimestamp(),
-    });
+    answerOps.push((batch) =>
+      batch.update(doc(db, 'attempts', attemptId), {
+        status: 'submitted',
+        score,
+        marks_scored: summary.marksScored,
+        max_marks: summary.maxMarks,
+        submitted_at: serverTimestamp(),
+      })
+    );
 
     try {
-      await batch.commit();
+      await commitBatchOperations(answerOps);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `attempts/${attemptId}`);
     }
@@ -794,7 +822,7 @@ export class FirestoreQuizAdapter implements QuizStorageAdapter {
           collection(db, 'answers'),
           where('user_id', '==', userId),
           where('attempt_id', '==', attemptId),
-          limit(50)
+          limit(250)
         )
       );
     } catch (error) {

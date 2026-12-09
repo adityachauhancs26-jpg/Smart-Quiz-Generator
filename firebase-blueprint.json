@@ -38,7 +38,7 @@
         },
         "question_count": {
           "type": "integer",
-          "description": "Number of questions in the quiz (1 to 50)."
+          "description": "Number of questions in the quiz (1 to 200)."
         },
         "exam_category": {
           "type": "string",
@@ -302,6 +302,24 @@
           "type": "string",
           "description": "Selected account role chosen during sign-up.",
           "enum": ["student", "teacher"]
+        },
+        "full_name": {
+          "type": "string",
+          "description": "User's full name entered before completing sign-up.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "target_exam": {
+          "type": "string",
+          "description": "User's target exam or board class (e.g. Class 10 Board Exam, Class 12 Board Exam, JEE, NEET).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "institute": {
+          "type": "string",
+          "description": "Optional school, coaching center, or college name.",
+          "minLength": 0,
+          "maxLength": 100
         },
         "created_at": {
           "type": "string",

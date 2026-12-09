@@ -91,6 +91,8 @@ interface AttachedPhotoState {
   error?: string;
 }
 
+const NOTES_QUESTION_PRESETS = [3, 5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 200] as const;
+
 const NOTES_TIMER_OPTIONS = [
   { value: 0, label: 'Untimed practice' },
   { value: 5, label: '5 minutes' },
@@ -100,6 +102,9 @@ const NOTES_TIMER_OPTIONS = [
   { value: 30, label: '30 minutes' },
   { value: 45, label: '45 minutes' },
   { value: 60, label: '60 minutes' },
+  { value: 90, label: '90 minutes' },
+  { value: 120, label: '120 minutes' },
+  { value: 180, label: '180 minutes' },
 ];
 
 export function CreateQuizPage({
@@ -238,11 +243,6 @@ export function CreateQuizPage({
     setFieldErrors({});
     onGenerate();
   };
-
-  const countOptions = Array.from(
-    { length: MAX_QUESTIONS_COUNT - MIN_QUESTIONS_COUNT + 1 },
-    (_, i) => MIN_QUESTIONS_COUNT + i
-  );
 
   const isTeacher = userRole === 'teacher';
   const effectiveTab: CreateBuilderTab = activeTab;
@@ -438,28 +438,59 @@ export function CreateQuizPage({
                   htmlFor="quiz-count"
                   className="block text-sm font-semibold text-slate-900 mb-1.5"
                 >
-                  Number of questions
+                  Questions ({MIN_QUESTIONS_COUNT}–{MAX_QUESTIONS_COUNT})
                 </label>
-                <select
-                  id="quiz-count"
-                  value={count}
-                  onChange={(e) => {
-                    onCountChange(Number(e.target.value));
-                    if (fieldErrors.count) {
-                      setFieldErrors((prev) => ({ ...prev, count: undefined }));
+                <div className="flex items-center gap-2">
+                  <input
+                    id="quiz-count"
+                    type="number"
+                    min={MIN_QUESTIONS_COUNT}
+                    max={MAX_QUESTIONS_COUNT}
+                    value={count}
+                    onChange={(e) => {
+                      const raw = Math.round(Number(e.target.value));
+                      if (Number.isFinite(raw)) {
+                        onCountChange(
+                          Math.max(MIN_QUESTIONS_COUNT, Math.min(MAX_QUESTIONS_COUNT, raw))
+                        );
+                      }
+                      if (fieldErrors.count) {
+                        setFieldErrors((prev) => ({ ...prev, count: undefined }));
+                      }
+                    }}
+                    aria-invalid={Boolean(fieldErrors.count)}
+                    aria-describedby={fieldErrors.count ? 'quiz-count-error' : undefined}
+                    disabled={isGenerating}
+                    className="w-20 px-3 py-2.5 text-base font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:border-blue-600 transition-colors"
+                  />
+                  <select
+                    aria-label="Quick select number of questions"
+                    value={
+                      NOTES_QUESTION_PRESETS.includes(count as (typeof NOTES_QUESTION_PRESETS)[number])
+                        ? String(count)
+                        : ''
                     }
-                  }}
-                  aria-invalid={Boolean(fieldErrors.count)}
-                  aria-describedby={fieldErrors.count ? 'quiz-count-error' : undefined}
-                  disabled={isGenerating}
-                  className="w-full px-3.5 py-2.5 text-base text-slate-900 bg-white border border-slate-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:border-blue-600 transition-colors"
-                >
-                  {countOptions.map((n) => (
-                    <option key={n} value={n}>
-                      {n} questions
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        onCountChange(Number(e.target.value));
+                      }
+                      if (fieldErrors.count) {
+                        setFieldErrors((prev) => ({ ...prev, count: undefined }));
+                      }
+                    }}
+                    disabled={isGenerating}
+                    className="flex-1 min-w-0 px-3 py-2.5 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:border-blue-600 transition-colors"
+                  >
+                    <option value="" disabled>
+                      Presets...
                     </option>
-                  ))}
-                </select>
+                    {NOTES_QUESTION_PRESETS.map((n) => (
+                      <option key={n} value={n}>
+                        {n} questions
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div aria-live="polite">
                   {fieldErrors.count && (
                     <p id="quiz-count-error" className="mt-1.5 text-sm text-red-600 font-medium">

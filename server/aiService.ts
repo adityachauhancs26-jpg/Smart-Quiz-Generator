@@ -16,7 +16,6 @@ import {
   validateExamMockGenInput,
   validateGenerateInput,
   validateQuestionDraft,
-  validateQuizQuestionsArray,
 } from '../src/shared/validation.ts';
 import {
   buildOfflineExamMockQuestions,
@@ -296,12 +295,46 @@ const QUIZ_RESPONSE_SCHEMA = {
   required: ['questions'],
 };
 
-async function callGeminiForQuiz(
+const MAX_GEMINI_BATCH_SIZE = 20;
+
+function extractValidQuestionsFromPayload(
+  rawQuestions: unknown,
+  questionStyle: QuestionStyle
+): GeneratedQuestionDraft[] {
+  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+    throw new Error('AI output did not return any questions.');
+  }
+
+  const validList: GeneratedQuestionDraft[] = [];
+  for (let i = 0; i < rawQuestions.length; i++) {
+    const check = validateQuestionDraft(rawQuestions[i], i);
+    if (check.valid) {
+      const q = check.question;
+      const indices =
+        questionStyle === 'single' ? [q.correct_index] : getCorrectIndices(q);
+      validList.push(
+        shuffleQuestionOptions({
+          ...q,
+          correct_index: indices[0] ?? 0,
+          correct_indices: indices,
+        })
+      );
+    }
+  }
+
+  if (validList.length === 0) {
+    throw new Error('AI output did not contain any valid questions.');
+  }
+  return validList;
+}
+
+async function callGeminiForQuizBatch(
   ai: GoogleGenAI,
   notes: string,
   topic: string,
-  count: number,
-  questionStyle: QuestionStyle
+  batchCount: number,
+  questionStyle: QuestionStyle,
+  existingStems: string[]
 ): Promise<GeneratedQuestionDraft[]> {
   const styleInstruction =
     questionStyle === 'single'
@@ -310,16 +343,23 @@ async function callGeminiForQuiz(
       ? 'Every question must be a multiple-select question with 2 or 3 correct options out of 4 (correct_indices must contain 2 or 3 indices), and end the stem with "(Select all that apply)".'
       : 'Include a balanced mix of single-correct questions (1 index in correct_indices) and multiple-correct questions (2 or 3 indices in correct_indices; end multiple-correct stems with "(Select all that apply)").';
 
+  const avoidClause =
+    existingStems.length > 0
+      ? `\nDo NOT repeat or paraphrase any of these already-generated questions:\n- ${existingStems
+          .slice(-15)
+          .join('\n- ')}`
+      : '';
+
   const systemInstruction =
     'You are an educational quiz writer for university and high-school students. ' +
     'Use ONLY the facts, definitions, and relationships present in the student\'s pasted course notes—do not introduce outside facts. ' +
-    `Generate exactly ${count} multiple-choice questions on the topic "${topic}". ` +
+    `Generate exactly ${batchCount} multiple-choice questions on the topic "${topic}". ` +
     'Each question must have a clear stem, exactly 4 non-empty distinct options, valid correct_indices (each 0 to 3), correct_index equal to correct_indices[0], and a concise explanation referencing the notes. ' +
     styleInstruction + ' ' +
     'Avoid trick questions, double negatives, "all of the above", "none of the above", or duplicate questions.';
 
   const response = await generateContentWithQuotaFallback(ai, {
-    contents: `Topic: ${topic}\n\nCourse Notes:\n"""\n${notes}\n"""\n\nReturn exactly ${count} questions as strict JSON matching the schema.`,
+    contents: `Topic: ${topic}\n\nCourse Notes:\n"""\n${notes}\n"""${avoidClause}\n\nReturn exactly ${batchCount} questions as strict JSON matching the schema.`,
     config: {
       systemInstruction,
       responseMimeType: 'application/json',
@@ -339,12 +379,55 @@ async function callGeminiForQuiz(
     throw new Error('Gemini returned malformed JSON.');
   }
 
-  const check = validateQuizQuestionsArray(parsed.questions, count);
-  if (!check.valid) {
-    throw new Error(check.error);
+  return extractValidQuestionsFromPayload(parsed.questions, questionStyle);
+}
+
+async function callGeminiForQuiz(
+  ai: GoogleGenAI,
+  notes: string,
+  topic: string,
+  count: number,
+  questionStyle: QuestionStyle
+): Promise<GeneratedQuestionDraft[]> {
+  const collected: GeneratedQuestionDraft[] = [];
+  const seenStems = new Set<string>();
+  const maxBatches = Math.min(12, Math.ceil(count / MAX_GEMINI_BATCH_SIZE) + 1);
+
+  for (let batchIdx = 0; batchIdx < maxBatches && collected.length < count; batchIdx++) {
+    const remaining = count - collected.length;
+    const batchCount = Math.min(MAX_GEMINI_BATCH_SIZE, remaining);
+    const batch = await callGeminiForQuizBatch(
+      ai,
+      notes,
+      topic,
+      batchCount,
+      questionStyle,
+      Array.from(seenStems)
+    );
+    for (const q of batch) {
+      if (collected.length >= count) break;
+      const key = q.stem.trim();
+      if (!seenStems.has(key)) {
+        seenStems.add(key);
+        collected.push(q);
+      }
+    }
   }
 
-  return check.questions.map((q) => shuffleQuestionOptions(q));
+  // Fill any minor AI count shortfall (e.g., model returned 2 instead of 3) deterministically from notes templates
+  if (collected.length < count) {
+    const fillerPool = buildMockQuestions(notes, topic, count + 10, questionStyle);
+    for (const q of fillerPool) {
+      if (collected.length >= count) break;
+      const key = q.stem.trim();
+      if (!seenStems.has(key)) {
+        seenStems.add(key);
+        collected.push(q);
+      }
+    }
+  }
+
+  return collected.slice(0, count);
 }
 
 export async function generateQuizOnServer(params: {
@@ -758,7 +841,7 @@ function buildExamBlueprintSummary(params: {
   ).slice(0, 8000);
 }
 
-async function callGeminiForExamMock(
+async function callGeminiForExamMockBatch(
   ai: GoogleGenAI,
   params: {
     exam: string;
@@ -789,8 +872,8 @@ async function callGeminiForExamMock(
 
   const avoidClause =
     existingStems.length > 0
-      ? `Do NOT repeat or closely paraphrase any of these already-selected previous-year questions:\n- ${existingStems
-          .slice(0, 12)
+      ? `Do NOT repeat or closely paraphrase any of these already-selected questions:\n- ${existingStems
+          .slice(-15)
           .join('\n- ')}`
       : '';
 
@@ -835,20 +918,50 @@ async function callGeminiForExamMock(
     throw new Error('Gemini returned malformed JSON.');
   }
 
-  const check = validateQuizQuestionsArray(parsed.questions, count);
-  if (!check.valid) {
-    throw new Error(check.error);
+  return extractValidQuestionsFromPayload(parsed.questions, questionStyle);
+}
+
+async function callGeminiForExamMock(
+  ai: GoogleGenAI,
+  params: {
+    exam: string;
+    subject: string;
+    topicFocus: string;
+    difficulty: DifficultyLevel;
+    questionStyle: QuestionStyle;
+    count: number;
+    existingStems: string[];
+  }
+): Promise<GeneratedQuestionDraft[]> {
+  const { exam, subject, topicFocus, difficulty, questionStyle, count, existingStems } = params;
+  const collected: GeneratedQuestionDraft[] = [];
+  const seenStems = new Set<string>(existingStems.map((s) => s.trim()));
+  const maxBatches = Math.min(12, Math.ceil(count / MAX_GEMINI_BATCH_SIZE) + 1);
+
+  for (let batchIdx = 0; batchIdx < maxBatches && collected.length < count; batchIdx++) {
+    const remaining = count - collected.length;
+    const batchCount = Math.min(MAX_GEMINI_BATCH_SIZE, remaining);
+    const batch = await callGeminiForExamMockBatch(ai, {
+      exam,
+      subject,
+      topicFocus,
+      difficulty,
+      questionStyle,
+      count: batchCount,
+      existingStems: Array.from(seenStems),
+    });
+
+    for (const q of batch) {
+      if (collected.length >= count) break;
+      const key = q.stem.trim();
+      if (!seenStems.has(key)) {
+        seenStems.add(key);
+        collected.push(q);
+      }
+    }
   }
 
-  return check.questions.map((q) => {
-    const indices =
-      questionStyle === 'single' ? [q.correct_index] : getCorrectIndices(q);
-    return shuffleQuestionOptions({
-      ...q,
-      correct_index: indices[0] ?? 0,
-      correct_indices: indices,
-    });
-  });
+  return collected;
 }
 
 export async function generateExamMockOnServer(params: {
@@ -978,22 +1091,41 @@ export async function generateExamMockOnServer(params: {
     if (i < aiQuestions.length) combined.push(aiQuestions[i]);
   }
 
+  // If Gemini returned slightly fewer questions than aiNeeded (e.g. 2 instead of 3),
+  // top up cleanly from the curated exam-pattern bank so the requested count is always met.
+  if (combined.length < count) {
+    const deficit = count - combined.length;
+    const filler = buildOfflineExamMockQuestions({
+      exam,
+      subject,
+      difficulty,
+      topicFocus,
+      questionStyle,
+      count: deficit,
+      excludeStems: combined.map((q) => q.stem),
+      startSlotOffset: combined.length,
+    });
+    combined.push(...filler.questions.slice(0, deficit));
+  }
+
+  const finalQuestions = combined.slice(0, count);
+
   return {
     ok: true,
     data: {
-      questions: combined,
+      questions: finalQuestions,
       sourceMode: 'gemini',
       pyqCount: pyqSelected.length,
-      aiCount: aiQuestions.length,
+      aiCount: Math.max(0, finalQuestions.length - pyqSelected.length),
       blueprintSummary: buildExamBlueprintSummary({
         exam,
         subject,
         topicFocus,
         difficulty,
         questionStyle,
-        count: combined.length,
+        count: finalQuestions.length,
         pyqCount: pyqSelected.length,
-        aiCount: aiQuestions.length,
+        aiCount: Math.max(0, finalQuestions.length - pyqSelected.length),
         sourceMode: 'gemini',
       }),
     },

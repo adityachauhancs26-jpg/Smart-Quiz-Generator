@@ -4,12 +4,13 @@ export type QuestionStyle = 'mixed' | 'single' | 'multiple';
 
 export const EXAM_CATEGORIES = [
   'General',
+  'Class 10 Board Exam',
+  'Class 12 Board Exam',
   'JEE',
   'NEET',
   'UPSC',
   'GATE',
   'SSC / Banking',
-  'Board Exams',
   'Coding / CS',
 ] as const;
 
@@ -23,6 +24,24 @@ export const DIFFICULTY_LEVELS: readonly DifficultyLevel[] = [
 ];
 
 export const EXAM_SUBJECTS_MAP: Record<string, readonly string[]> = {
+  'Class 10 Board Exam': [
+    'Mathematics',
+    'Science (Physics, Chemistry, Biology)',
+    'Social Science',
+    'English',
+    'Computer Applications',
+    'Full Syllabus Mixed',
+  ],
+  'Class 12 Board Exam': [
+    'Mathematics',
+    'Physics',
+    'Chemistry',
+    'Biology',
+    'Computer Science',
+    'Accountancy & Economics',
+    'English',
+    'Full Syllabus Mixed',
+  ],
   JEE: ['Physics', 'Chemistry', 'Mathematics', 'Full Syllabus Mixed'],
   NEET: ['Biology (Botany & Zoology)', 'Physics', 'Chemistry', 'Full Syllabus Mixed'],
   GATE: [
@@ -75,6 +94,8 @@ export const EXAM_DEFAULT_MARKING: Record<
   string,
   { marksPerQuestion: number; negativeMarks: number }
 > = {
+  'Class 10 Board Exam': { marksPerQuestion: 1, negativeMarks: 0 },
+  'Class 12 Board Exam': { marksPerQuestion: 1, negativeMarks: 0 },
   JEE: { marksPerQuestion: 4, negativeMarks: 1 },
   NEET: { marksPerQuestion: 4, negativeMarks: 1 },
   GATE: { marksPerQuestion: 2, negativeMarks: 0.67 },
@@ -273,12 +294,21 @@ export type ServiceResult<T> =
 
 export type UserRole = 'student' | 'teacher';
 
+export interface SignUpDetails {
+  fullName: string;
+  role: UserRole;
+  targetExam: string;
+  institute?: string;
+}
+
 export interface AppUser {
   uid: string;
   displayName: string;
   email: string | null;
   role: UserRole;
   isGuest: boolean;
+  targetExam?: string;
+  institute?: string;
 }
 
 export function roundMarks(val: number): number {

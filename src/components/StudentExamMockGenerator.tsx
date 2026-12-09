@@ -22,7 +22,11 @@ import {
   type DifficultyLevel,
   type QuestionStyle,
 } from '../shared/types.ts';
-import { MAX_TOPIC_FOCUS_LENGTH } from '../shared/validation.ts';
+import {
+  MAX_EXAM_MOCK_QUESTIONS,
+  MAX_TOPIC_FOCUS_LENGTH,
+  MIN_EXAM_MOCK_QUESTIONS,
+} from '../shared/validation.ts';
 
 export interface StudentExamMockConfig {
   exam: string;
@@ -49,7 +53,7 @@ interface StudentExamMockGeneratorProps {
   ) => Promise<void>;
 }
 
-const QUESTION_COUNT_OPTIONS = [3, 5, 10, 15, 20, 25, 30] as const;
+const QUESTION_COUNT_OPTIONS = [3, 5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 200] as const;
 
 const TIMER_OPTIONS = [
   { value: 0, label: 'Untimed practice' },
@@ -62,6 +66,7 @@ const TIMER_OPTIONS = [
   { value: 60, label: '60 minutes' },
   { value: 90, label: '90 minutes' },
   { value: 120, label: '120 minutes' },
+  { value: 180, label: '180 minutes' },
 ] as const;
 
 const POSITIVE_MARK_OPTIONS = [1, 2, 4] as const;
@@ -332,21 +337,51 @@ export function StudentExamMockGenerator({
             htmlFor="student-mock-count"
             className="block text-sm font-semibold text-slate-900 mb-1.5"
           >
-            No. of Questions
+            No. of Questions ({MIN_EXAM_MOCK_QUESTIONS}–{MAX_EXAM_MOCK_QUESTIONS})
           </label>
-          <select
-            id="student-mock-count"
-            value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
-            disabled={isGenerating}
-            className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          >
-            {QUESTION_COUNT_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n} questions
+          <div className="flex items-center gap-2">
+            <input
+              id="student-mock-count"
+              type="number"
+              min={MIN_EXAM_MOCK_QUESTIONS}
+              max={MAX_EXAM_MOCK_QUESTIONS}
+              value={count}
+              onChange={(e) => {
+                const raw = Math.round(Number(e.target.value));
+                if (Number.isFinite(raw)) {
+                  setCount(
+                    Math.max(MIN_EXAM_MOCK_QUESTIONS, Math.min(MAX_EXAM_MOCK_QUESTIONS, raw))
+                  );
+                }
+              }}
+              disabled={isGenerating}
+              className="w-24 px-3 py-2.5 text-sm font-mono tabular-nums font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            />
+            <select
+              aria-label="Quick select number of questions"
+              value={
+                QUESTION_COUNT_OPTIONS.includes(count as (typeof QUESTION_COUNT_OPTIONS)[number])
+                  ? String(count)
+                  : ''
+              }
+              onChange={(e) => {
+                if (e.target.value) {
+                  setCount(Number(e.target.value));
+                }
+              }}
+              disabled={isGenerating}
+              className="flex-1 min-w-0 px-3 py-2.5 text-sm font-mono tabular-nums font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            >
+              <option value="" disabled>
+                Presets...
               </option>
-            ))}
-          </select>
+              {QUESTION_COUNT_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'question' : 'questions'}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div>

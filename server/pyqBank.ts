@@ -492,38 +492,115 @@ const PYQ_BANK: PyqEntry[] = [
     explanation: '[PYQ · SSC CGL 2023] Deficiency of Vitamin C impairs collagen synthesis, leading to scurvy.',
   },
 
-  // ===================== Board Exams =====================
+  // ===================== Class 10 Board Exam =====================
   {
-    exam: 'Board Exams',
+    exam: 'Class 10 Board Exam',
+    subject: 'Mathematics',
+    difficulty: 'Easy',
+    yearTag: 'CBSE Class 10 (2023)',
+    topicTag: 'Quadratic Equations',
+    stem: '[CBSE Class 10 · 2023] For what value(s) of k does the quadratic equation 2x² + kx + 2 = 0 have two equal real roots?',
+    options: ['±4', '±2', '4 only', '0'],
+    correct_index: 0,
+    correct_indices: [0],
+    explanation: '[PYQ · CBSE Class 10] For equal roots, discriminant b² − 4ac = 0 ⇒ k² − 16 = 0 ⇒ k = ±4.',
+  },
+  {
+    exam: 'Class 10 Board Exam',
+    subject: 'Mathematics',
+    difficulty: 'Medium',
+    yearTag: 'CBSE Class 10 (2022)',
+    topicTag: 'Trigonometry',
+    stem: '[CBSE Class 10 · 2022] If sin θ = cos θ for an acute angle θ (0° < θ < 90°), then the value of 2 tan² θ + sin² θ − 1 is:',
+    options: ['3 / 2', '1 / 2', '2', '1'],
+    correct_index: 0,
+    correct_indices: [0],
+    explanation: '[PYQ · CBSE Class 10] sin θ = cos θ gives θ = 45°. Thus 2(1)² + (1/√2)² − 1 = 2 + 1/2 − 1 = 3/2.',
+  },
+  {
+    exam: 'Class 10 Board Exam',
+    subject: 'Science (Physics, Chemistry, Biology)',
+    difficulty: 'Easy',
+    yearTag: 'CBSE Class 10 (2023)',
+    topicTag: 'Chemical Reactions & Acids',
+    stem: '[CBSE Class 10 · 2023] What is the chemical formula of Plaster of Paris obtained by heating gypsum at 373 K?',
+    options: [
+      'CaSO₄ · ½H₂O',
+      'CaSO₄ · 2H₂O',
+      'CaCO₃ · H₂O',
+      'Na₂CO₃ · 10H₂O',
+    ],
+    correct_index: 0,
+    correct_indices: [0],
+    explanation: '[PYQ · CBSE Class 10] Heating gypsum (CaSO₄·2H₂O) at 373 K forms calcium sulphate hemihydrate (CaSO₄·½H₂O), Plaster of Paris.',
+  },
+  {
+    exam: 'Class 10 Board Exam',
+    subject: 'Science (Physics, Chemistry, Biology)',
+    difficulty: 'Medium',
+    yearTag: 'CBSE Class 10 (2022)',
+    topicTag: 'Electricity & Optics',
+    stem: '[CBSE Class 10 · 2022] A convex lens forms a real, inverted image of the exact same size as the object. Where must the object be placed?',
+    options: [
+      'At 2F₁ (twice the focal length)',
+      'Between F₁ and the optical centre O',
+      'At the principal focus F₁',
+      'At infinity',
+    ],
+    correct_index: 0,
+    correct_indices: [0],
+    explanation: '[PYQ · CBSE Class 10] Placing an object at 2F₁ in front of a convex lens produces a real, inverted image of identical size at 2F₂.',
+  },
+  {
+    exam: 'Class 10 Board Exam',
+    subject: 'Social Science',
+    difficulty: 'Easy',
+    yearTag: 'CBSE Class 10 (2023)',
+    topicTag: 'Nationalism & Civics',
+    stem: '[CBSE Class 10 · 2023] Who presided over the Lahore Session of the Indian National Congress in December 1929 that formalized the demand for Purna Swaraj?',
+    options: [
+      'Jawaharlal Nehru',
+      'Motilal Nehru',
+      'C. R. Das',
+      'Lala Lajpat Rai',
+    ],
+    correct_index: 0,
+    correct_indices: [0],
+    explanation: '[PYQ · CBSE Class 10] Under Jawaharlal Nehru’s presidency in December 1929, Congress adopted the Purna Swaraj (complete independence) resolution.',
+  },
+
+  // ===================== Class 12 Board Exam =====================
+  {
+    exam: 'Class 12 Board Exam',
     subject: 'Mathematics',
     difficulty: 'Easy',
     yearTag: 'CBSE Class 12 (2023)',
     topicTag: 'Differential Calculus',
-    stem: '[CBSE Board 2023] The derivative of sin(x²) with respect to x is:',
+    stem: '[CBSE Class 12 · 2023] The derivative of sin(x²) with respect to x is:',
     options: ['2x cos(x²)', 'cos(x²)', '2 cos(x²)', '−2x cos(x²)'],
     correct_index: 0,
     correct_indices: [0],
-    explanation: '[PYQ · CBSE Board 2023] By the chain rule, d/dx[sin(x²)] = cos(x²) · d/dx(x²) = 2x cos(x²).',
+    explanation: '[PYQ · CBSE Class 12] By the chain rule, d/dx[sin(x²)] = cos(x²) · d/dx(x²) = 2x cos(x²).',
   },
   {
-    exam: 'Board Exams',
+    exam: 'Class 12 Board Exam',
     subject: 'Physics',
     difficulty: 'Medium',
     yearTag: 'CBSE Class 12 (2022)',
     topicTag: 'Optics',
-    stem: '[CBSE Board 2022] In Young’s double-slit experiment, if the separation between the two slits is halved and screen distance is doubled, the fringe width becomes:',
+    stem: '[CBSE Class 12 · 2022] In Young’s double-slit experiment, if the separation between the two slits is halved and screen distance is doubled, the fringe width becomes:',
     options: ['4 times', '2 times', 'Unchanged', '1/4 times'],
     correct_index: 0,
     correct_indices: [0],
-    explanation: '[PYQ · CBSE Board 2022] Fringe width β = λD/d. Doubling D and halving d gives β′ = λ(2D)/(d/2) = 4β.',
+    explanation: '[PYQ · CBSE Class 12] Fringe width β = λD/d. Doubling D and halving d gives β′ = λ(2D)/(d/2) = 4β.',
   },
   {
-    exam: 'Board Exams',
+    exam: 'Class 12 Board Exam',
     subject: 'Chemistry',
     difficulty: 'Easy',
     yearTag: 'CBSE Class 12 (2023)',
     topicTag: 'Solutions',
-    stem: '[CBSE Board 2023] Which colligative property is preferred for determining the molar mass of large macromolecules like proteins?',
+    stem: '[CBSE Class 12 · 2023] Which colligative property is preferred for determining the molar mass of large macromolecules like proteins?',
     options: [
       'Osmotic pressure',
       'Elevation in boiling point',
@@ -532,15 +609,15 @@ const PYQ_BANK: PyqEntry[] = [
     ],
     correct_index: 0,
     correct_indices: [0],
-    explanation: '[PYQ · CBSE Board 2023] Osmotic pressure is measurable at room temperature and yields appreciable magnitude even for dilute polymer solutions.',
+    explanation: '[PYQ · CBSE Class 12] Osmotic pressure is measurable at room temperature and yields appreciable magnitude even for dilute polymer solutions.',
   },
   {
-    exam: 'Board Exams',
+    exam: 'Class 12 Board Exam',
     subject: 'Biology',
     difficulty: 'Medium',
     yearTag: 'CBSE Class 12 (2022)',
     topicTag: 'Biotechnology',
-    stem: '[CBSE Board 2022] During PCR amplification, why is Taq DNA polymerase isolated from Thermus aquaticus essential?',
+    stem: '[CBSE Class 12 · 2022] During PCR amplification, why is Taq DNA polymerase isolated from Thermus aquaticus essential?',
     options: [
       'It remains thermostable during the 94°C DNA denaturation step',
       'It eliminates the need for primers during amplification',
@@ -549,7 +626,19 @@ const PYQ_BANK: PyqEntry[] = [
     ],
     correct_index: 0,
     correct_indices: [0],
-    explanation: '[PYQ · CBSE Board 2022] Taq polymerase withstands high denaturation temperatures without losing enzymatic activity across PCR cycles.',
+    explanation: '[PYQ · CBSE Class 12] Taq polymerase withstands high denaturation temperatures without losing enzymatic activity across PCR cycles.',
+  },
+  {
+    exam: 'Class 12 Board Exam',
+    subject: 'Computer Science',
+    difficulty: 'Easy',
+    yearTag: 'CBSE Class 12 CS (2023)',
+    topicTag: 'Python & Data Structures',
+    stem: '[CBSE Class 12 CS · 2023] Which linear data structure follows the LIFO (Last-In, First-Out) principle for insertion and deletion?',
+    options: ['Stack', 'Queue', 'Binary Heap', 'Circular Queue'],
+    correct_index: 0,
+    correct_indices: [0],
+    explanation: '[PYQ · CBSE Class 12 CS] A Stack pushes and pops elements from the same top end, following Last-In, First-Out order.',
   },
 
   // ===================== Coding / CS =====================
@@ -800,12 +889,12 @@ const PYQ_BANK: PyqEntry[] = [
     explanation: '[PYQ · CS Technical MSQ] A tree is a minimally connected acyclic graph with exactly n − 1 edges; removing any edge disconnects it.',
   },
   {
-    exam: 'Board Exams',
+    exam: 'Class 12 Board Exam',
     subject: 'Physics',
     difficulty: 'Easy',
-    yearTag: 'CBSE Assertion-Concept MSQ',
+    yearTag: 'CBSE Class 12 MSQ',
     topicTag: 'Optics & Waves',
-    stem: '[Board Exam MSQ] Which phenomena confirm the wave nature of light? (Select all that apply)',
+    stem: '[Class 12 Board MSQ] Which phenomena confirm the wave nature of light? (Select all that apply)',
     options: [
       'Interference in Young’s double-slit experiment',
       'Diffraction around narrow apertures',
@@ -814,7 +903,24 @@ const PYQ_BANK: PyqEntry[] = [
     ],
     correct_index: 0,
     correct_indices: [0, 1],
-    explanation: '[PYQ · Board Exam MSQ] Interference and diffraction demonstrate wave superposition, whereas photoelectric effect and Compton scattering show particle (photon) behavior.',
+    explanation: '[PYQ · Class 12 Board MSQ] Interference and diffraction demonstrate wave superposition, whereas photoelectric effect and Compton scattering show particle (photon) behavior.',
+  },
+  {
+    exam: 'Class 10 Board Exam',
+    subject: 'Science (Physics, Chemistry, Biology)',
+    difficulty: 'Easy',
+    yearTag: 'CBSE Class 10 MSQ',
+    topicTag: 'Electricity & Circuits',
+    stem: '[Class 10 Board MSQ] Which statements hold true for resistors connected in PARALLEL across a fixed battery? (Select all that apply)',
+    options: [
+      'The potential difference (voltage) across every branch is identical',
+      'The total equivalent resistance is smaller than the smallest individual resistor',
+      'The exact same current always flows through resistors of different values',
+      'Total resistance equals the simple sum R₁ + R₂',
+    ],
+    correct_index: 0,
+    correct_indices: [0, 1],
+    explanation: '[PYQ · Class 10 Board MSQ] Parallel branches share the same potential difference V and satisfy 1/R_eq = 1/R₁ + 1/R₂, so R_eq < min(Rᵢ).',
   },
   {
     exam: 'General',
@@ -1000,7 +1106,11 @@ export function selectPreviousYearQuestions(params: {
   const stylePool = PYQ_BANK.filter((q) => matchesQuestionStyle(q, questionStyle));
 
   // Tier 1: exact exam + exact subject (or mixed subject) + matching difficulty (+ focus match)
-  const exactExam = stylePool.filter((q) => q.exam === exam);
+  const exactExam = stylePool.filter((q) =>
+    exam === 'Board Exams'
+      ? q.exam === 'Class 10 Board Exam' || q.exam === 'Class 12 Board Exam'
+      : q.exam === exam
+  );
   const exactSubject = isMixedSubject
     ? exactExam
     : exactExam.filter(
@@ -1092,6 +1202,8 @@ export function buildOfflineExamMockQuestions(params: {
   topicFocus?: string;
   questionStyle?: QuestionStyle;
   count: number;
+  excludeStems?: string[];
+  startSlotOffset?: number;
 }): { questions: GeneratedQuestionDraft[]; pyqCount: number; aiCount: number } {
   const {
     exam,
@@ -1100,7 +1212,10 @@ export function buildOfflineExamMockQuestions(params: {
     topicFocus = '',
     questionStyle = 'mixed',
     count,
+    excludeStems = [],
+    startSlotOffset = 0,
   } = params;
+  const excludeSet = new Set(excludeStems.map((s) => s.trim()));
   const pyqs = selectPreviousYearQuestions({
     exam,
     subject,
@@ -1108,20 +1223,33 @@ export function buildOfflineExamMockQuestions(params: {
     topicFocus,
     questionStyle,
     maxCount: count,
-  });
+  }).filter((q) => !excludeSet.has(q.stem.trim()));
 
   const questions: GeneratedQuestionDraft[] = [...pyqs];
+  const seenStems = new Set<string>([
+    ...excludeSet,
+    ...questions.map((q) => q.stem.trim()),
+  ]);
   const resolvedDiff: Exclude<DifficultyLevel, 'Mixed'> =
     difficulty === 'Mixed' ? 'Medium' : difficulty;
 
-  let slot = 0;
+  let slot = startSlotOffset;
   while (questions.length < count) {
     const wantMulti =
       questionStyle === 'multiple' || (questionStyle === 'mixed' && questions.length % 2 === 1);
-    questions.push(
-      buildPatternVariation(exam, subject, resolvedDiff, topicFocus, slot, wantMulti)
+    const candidate = buildPatternVariation(
+      exam,
+      subject,
+      resolvedDiff,
+      topicFocus,
+      slot,
+      wantMulti
     );
     slot += 1;
+    if (!seenStems.has(candidate.stem.trim())) {
+      seenStems.add(candidate.stem.trim());
+      questions.push(candidate);
+    }
   }
 
   return {

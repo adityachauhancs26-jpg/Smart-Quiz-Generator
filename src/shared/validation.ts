@@ -25,7 +25,7 @@ export const MIN_NOTES_LENGTH = 200;
 export const MAX_NOTES_LENGTH = 8000;
 export const MAX_TOPIC_LENGTH = 80;
 export const MIN_QUESTIONS_COUNT = 3;
-export const MAX_QUESTIONS_COUNT = 10;
+export const MAX_QUESTIONS_COUNT = 200;
 
 export interface QuizInputErrors {
   topic?: string;
@@ -207,7 +207,7 @@ export function validateQuizQuestionsArray(
   return { valid: true, questions: validated };
 }
 
-export const MAX_MANUAL_MOCK_QUESTIONS = 50;
+export const MAX_MANUAL_MOCK_QUESTIONS = 200;
 export const MAX_MARKS_VALUE = 20;
 
 export function validateMarkingScheme(
@@ -403,7 +403,7 @@ export function validateAnnouncementInput(input: {
 }
 
 export const MIN_EXAM_MOCK_QUESTIONS = 1;
-export const MAX_EXAM_MOCK_QUESTIONS = 30;
+export const MAX_EXAM_MOCK_QUESTIONS = 200;
 export const MAX_SUBJECT_LENGTH = 60;
 export const MAX_TOPIC_FOCUS_LENGTH = 80;
 
@@ -435,7 +435,10 @@ export function validateExamMockGenInput(input: {
   const fieldErrors: ExamMockGenErrors = {};
 
   const rawExam = typeof input.exam === 'string' ? input.exam.trim() : '';
-  const exam = (EXAM_CATEGORIES as readonly string[]).includes(rawExam) ? rawExam : '';
+  const exam =
+    (EXAM_CATEGORIES as readonly string[]).includes(rawExam) || rawExam === 'Board Exams'
+      ? rawExam
+      : '';
   if (!exam) {
     fieldErrors.exam = 'Please choose a target exam.';
   }
@@ -478,6 +481,77 @@ export function validateExamMockGenInput(input: {
     count: parsedCount,
     difficulty,
     questionStyle,
+  };
+}
+
+export interface SignUpDetailsErrors {
+  fullName?: string;
+  role?: string;
+  targetExam?: string;
+  institute?: string;
+}
+
+export function validateSignUpDetails(input: {
+  fullName?: unknown;
+  role?: unknown;
+  targetExam?: unknown;
+  institute?: unknown;
+}):
+  | {
+      valid: true;
+      details: {
+        fullName: string;
+        role: 'student' | 'teacher';
+        targetExam: string;
+        institute: string;
+      };
+    }
+  | { valid: false; message: string; fieldErrors: SignUpDetailsErrors } {
+  const fieldErrors: SignUpDetailsErrors = {};
+
+  const fullName = typeof input.fullName === 'string' ? input.fullName.trim() : '';
+  if (!fullName) {
+    fieldErrors.fullName = 'Please enter your full name before continuing.';
+  } else if (fullName.length < 2) {
+    fieldErrors.fullName = 'Full name must be at least 2 characters.';
+  } else if (fullName.length > 80) {
+    fieldErrors.fullName = 'Full name must be 80 characters or fewer.';
+  }
+
+  const rawRole = input.role === 'teacher' ? 'teacher' : input.role === 'student' ? 'student' : null;
+  if (!rawRole) {
+    fieldErrors.role = 'Please select Student or Teacher.';
+  }
+
+  const rawExam = typeof input.targetExam === 'string' ? input.targetExam.trim() : '';
+  const targetExam = (EXAM_CATEGORIES as readonly string[]).includes(rawExam) ? rawExam : '';
+  if (!targetExam) {
+    fieldErrors.targetExam = 'Please choose your target exam or class.';
+  }
+
+  const institute = typeof input.institute === 'string' ? input.institute.trim() : '';
+  if (institute.length > 100) {
+    fieldErrors.institute = 'School or institute name must be 100 characters or fewer.';
+  }
+
+  if (fieldErrors.fullName || fieldErrors.role || fieldErrors.targetExam || fieldErrors.institute) {
+    const message =
+      fieldErrors.fullName ??
+      fieldErrors.role ??
+      fieldErrors.targetExam ??
+      fieldErrors.institute ??
+      'Please enter your details before signing up.';
+    return { valid: false, message, fieldErrors };
+  }
+
+  return {
+    valid: true,
+    details: {
+      fullName,
+      role: rawRole!,
+      targetExam,
+      institute,
+    },
   };
 }
 

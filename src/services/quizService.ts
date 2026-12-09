@@ -75,6 +75,8 @@ async function parseApiPayload<T>(
     }
     return { ok: true, data: parsed.data, error: null };
   } catch {
+    const trimmed = raw.trimStart();
+    const isHtml = trimmed.startsWith('<!') || trimmed.toLowerCase().startsWith('<html');
     console.error(
       `[quizService.${context}] Non-JSON response (${response.status}):`,
       raw.slice(0, 120)
@@ -82,6 +84,8 @@ async function parseApiPayload<T>(
     const msg =
       response.status === 413
         ? 'The uploaded file is too large to process. Please upload a smaller photo or PDF.'
+        : isHtml
+        ? `${fallbackLabel}: server returned HTML instead of JSON (${response.status}). Please retry in a moment or switch to Mock mode.`
         : `${fallbackLabel} (${response.status}). Please try again.`;
     return { ok: false, data: null, error: msg };
   }

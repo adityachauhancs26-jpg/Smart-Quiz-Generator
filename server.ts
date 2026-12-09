@@ -201,6 +201,15 @@ async function startServer() {
     }
   });
 
+  // Never allow unmatched /api/* routes to fall through to Vite/static SPA HTML (200).
+  app.use('/api', (_req, res) => {
+    res.status(404).json({
+      ok: false,
+      data: null,
+      error: 'API endpoint not found.',
+    });
+  });
+
   // Ensure /api routes always respond with structured JSON rather than Express's default HTML error page.
   app.use(
     '/api',
